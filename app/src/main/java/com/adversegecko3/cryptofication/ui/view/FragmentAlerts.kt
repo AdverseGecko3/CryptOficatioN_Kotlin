@@ -1,6 +1,5 @@
 package com.adversegecko3.cryptofication.ui.view
 
-import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -20,6 +19,7 @@ import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.hilt.navigation.fragment.hiltNavGraphViewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -40,7 +40,6 @@ import com.google.android.gms.ads.AdView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -546,10 +545,10 @@ class FragmentAlerts :
         }
         if (alertsViewModel.isSearchOpen) {
             val query = alertsViewModel.query
-            CoroutineScope(Dispatchers.Main).launch {
-                itemSearch!!.apply {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+                itemSearch?.apply {
                     expandActionView()
-                    (actionView as SearchView).apply {
+                    (actionView as? SearchView)?.apply {
                         setQuery(query, false)
                         clearFocus()
                     }
@@ -568,23 +567,21 @@ class FragmentAlerts :
         super.onPause()
     }
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         _binding = null
+        super.onDestroyView()
+    }
+
+    override fun onDestroy() {
         for (item in alertsViewModel.cryptoList) {
             if (item is AdView) {
                 item.destroy()
             }
         }
         if (alertsViewModel.isSearchOpen) {
-            try {
-                val imm =
-                    requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.hideSoftInputFromWindow(requireActivity().currentFocus!!.windowToken, 0)
-            } catch (e: NullPointerException) {
-                Log.e(
-                    "NullPointerException",
-                    e.message ?: "NullPointerException: InputMethodManager"
-                )
+            activity?.currentFocus?.let { focusedView ->
+                focusedView.context.getSystemService(InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(focusedView.windowToken, 0)
             }
         }
         super.onDestroy()

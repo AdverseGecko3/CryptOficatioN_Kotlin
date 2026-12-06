@@ -3,27 +3,31 @@ package com.adversegecko3.cryptofication.data.notification
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Context.ALARM_SERVICE
 import android.content.Intent
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
+import com.adversegecko3.cryptofication.data.Preferences
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class NotificationAlarmManager(context: Context) {
-    private val alarmManager: AlarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
+@Singleton
+class NotificationAlarmManager @Inject constructor(
+    @ApplicationContext context: Context,
+    private val preferences: Preferences
+) {
+    private val alarmManager = requireNotNull(context.getSystemService(AlarmManager::class.java))
     private val pendingIntent: PendingIntent = run {
         PendingIntent.getBroadcast(
-            mAppContext,
+            context,
             requestCode,
-            Intent(mAppContext, NotificationReceiver::class.java),
+            Intent(context, NotificationReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
     }
     private val requestCode = 9354
 
     fun launchAlarmManager(newTime: String = "") {
-        //deleteAlarmManager()
-        val userAlarm = newTime.ifBlank { mPrefs.getAlertTime() }
+        val userAlarm = newTime.ifBlank { preferences.getAlertTime() }
         val userAlarmParts = userAlarm.split(":")
         val calendarNow = Calendar.getInstance()
         val calendarUser = Calendar.getInstance()

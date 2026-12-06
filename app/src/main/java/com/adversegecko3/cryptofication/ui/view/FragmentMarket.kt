@@ -1,7 +1,6 @@
 package com.adversegecko3.cryptofication.ui.view
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -21,7 +20,6 @@ import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -42,6 +40,7 @@ import com.adversegecko3.cryptofication.adapter.SimpleItemTouchHelperCallback.Se
 import com.adversegecko3.cryptofication.data.model.Crypto
 import com.adversegecko3.cryptofication.data.model.CryptoSearch
 import com.adversegecko3.cryptofication.databinding.FragmentMarketBinding
+import com.adversegecko3.cryptofication.domain.CryptoSearchResult
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.ui.viewmodel.MarketViewModel
@@ -56,7 +55,6 @@ import com.adversegecko3.cryptofication.utilities.showToast
 import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -201,10 +199,10 @@ class FragmentMarket :
             initViewFlipper(cryptoList.map { it as Crypto })
         }
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.CREATED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.cryptoSearchData.collect { cryptoSearchData ->
-                    val bundle = bundleOf("selectedCrypto" to cryptoSearchData)
+                    val bundle = Bundle().apply { putParcelable("selectedCrypto", cryptoSearchData) }
                     try {
                         findNavController()
                             .navigate(R.id.action_fragmentMarket_to_dialogCryptoDetail, bundle)
@@ -216,31 +214,31 @@ class FragmentMarket :
             }
         }
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.CREATED) {
-                marketViewModel.cryptoSearchQuery.collect { cryptoSearchQuery ->
-                    // Set the cryptoSearchList from API to the adapter
-                    if (cryptoSearchQuery[0] is String) {
-                        binding.tvMarketSearchMessage.apply {
-                            text =
-                                getString(R.string.MARKET_NO_COINS_FOUND, cryptoSearchQuery[0])
-                            visibility = View.VISIBLE
-                            marketViewModel.cryptoListSearch = emptyList()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                marketViewModel.cryptoSearchResult.collect { result ->
+                    when (result) {
+                        is CryptoSearchResult.NoMatches -> {
+                            binding.tvMarketSearchMessage.apply {
+                                text = getString(R.string.MARKET_NO_COINS_FOUND, result.query)
+                                visibility = View.VISIBLE
+                            }
+                            binding.rwMarketSearchCryptoList.visibility = View.GONE
                         }
-                        binding.rwMarketSearchCryptoList.visibility = View.GONE
-                    } else {
-                        if (binding.tvMarketSearchMessage.isVisible) {
-                            binding.tvMarketSearchMessage.visibility = View.GONE
-                            binding.rwMarketSearchCryptoList.visibility = View.VISIBLE
+                        is CryptoSearchResult.Matches -> {
+                            if (binding.tvMarketSearchMessage.isVisible) {
+                                binding.tvMarketSearchMessage.visibility = View.GONE
+                                binding.rwMarketSearchCryptoList.visibility = View.VISIBLE
+                            }
+                            rwCryptoSearchAdapter.setCryptos(result.coins)
                         }
-                        setListToSearchAdapter()
                     }
                 }
             }
         }
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.CREATED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.error.collect { errorMessage ->
                     // Show toast when result is empty/null on ViewModel
                     requireContext().showToast(errorMessage)
@@ -384,8 +382,8 @@ class FragmentMarket :
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 // Close the search, empty the field and clear the focus
-                marketViewModel.cryptoListSearch = listOf()
-                rwCryptoSearchAdapter.setCryptos(marketViewModel.cryptoListSearch.map { it as CryptoSearch })
+                marketViewModel.clearSearchResults()
+                setListToSearchAdapter()
                 marketViewModel.isSearchOpen = false
                 viewSearch.apply {
                     onActionViewCollapsed()
@@ -531,7 +529,7 @@ class FragmentMarket :
     }
 
     private fun setListToSearchAdapter() {
-        rwCryptoSearchAdapter.setCryptos(marketViewModel.cryptoListSearch.map { it as CryptoSearch })
+        rwCryptoSearchAdapter.setCryptos(marketViewModel.cryptoListSearch)
     }
 
     override fun onCryptoSearchClicked(selectedCrypto: CryptoSearch) {
@@ -587,7 +585,7 @@ class FragmentMarket :
                 tvVFOneLoadedCryptoPriceChange.negativePrice()
             }
             clViewFlipperOneLoadedFragmentMarket.setOnClickListener {
-                val bundle = bundleOf("selectedCrypto" to firstCrypto)
+                val bundle = Bundle().apply { putParcelable("selectedCrypto", firstCrypto) }
                 findNavController()
                     .navigate(R.id.action_fragmentMarket_to_dialogCryptoDetail, bundle)
             }
@@ -608,7 +606,7 @@ class FragmentMarket :
                 tvVFTwoLoadedCryptoPriceChange.negativePrice()
             }
             clViewFlipperTwoLoadedFragmentMarket.setOnClickListener {
-                val bundle = bundleOf("selectedCrypto" to secondCrypto)
+                val bundle = Bundle().apply { putParcelable("selectedCrypto", secondCrypto) }
                 findNavController()
                     .navigate(R.id.action_fragmentMarket_to_dialogCryptoDetail, bundle)
             }
@@ -630,7 +628,7 @@ class FragmentMarket :
                 tvVFThreeLoadedCryptoPriceChange.negativePrice()
             }
             clViewFlipperThreeLoadedFragmentMarket.setOnClickListener {
-                val bundle = bundleOf("selectedCrypto" to thirdCrypto)
+                val bundle = Bundle().apply { putParcelable("selectedCrypto", thirdCrypto) }
                 findNavController()
                     .navigate(R.id.action_fragmentMarket_to_dialogCryptoDetail, bundle)
             }
@@ -645,10 +643,10 @@ class FragmentMarket :
         }
         if (marketViewModel.isSearchOpen) {
             val query = marketViewModel.query
-            CoroutineScope(Dispatchers.Main).launch {
-                itemSearch!!.apply {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+                itemSearch?.apply {
                     expandActionView()
-                    (actionView as SearchView).apply {
+                    (actionView as? SearchView)?.apply {
                         setQuery(query, false)
                         clearFocus()
                     }
@@ -665,22 +663,20 @@ class FragmentMarket :
             }
         }
         if (marketViewModel.isSearchOpen) {
-            try {
-                val imm =
-                    requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.hideSoftInputFromWindow(requireActivity().currentFocus!!.windowToken, 0)
-            } catch (e: NullPointerException) {
-                Log.e(
-                    "NullPointerException",
-                    e.message ?: "NullPointerException: InputMethodManager"
-                )
+            activity?.currentFocus?.let { focusedView ->
+                focusedView.context.getSystemService(InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(focusedView.windowToken, 0)
             }
         }
         super.onPause()
     }
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         _binding = null
+        super.onDestroyView()
+    }
+
+    override fun onDestroy() {
         for (item in marketViewModel.cryptoList) {
             if (item is AdView) {
                 item.destroy()

@@ -11,11 +11,11 @@ import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.data.model.CryptoAlert
 import com.adversegecko3.cryptofication.data.model.CryptoSearch
+import com.adversegecko3.cryptofication.data.Preferences
+import com.adversegecko3.cryptofication.data.notification.NotificationAlarmManager
 import com.adversegecko3.cryptofication.data.repos.CryptoAlertRepository
 import com.adversegecko3.cryptofication.databinding.AdapterCryptoSearchBinding
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAlarmManager
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.utilities.showToast
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -26,7 +26,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-class CryptoSearchListMarketAdapter @Inject constructor(private val mRoom: CryptoAlertRepository) :
+class CryptoSearchListMarketAdapter @Inject constructor(
+    private val mRoom: CryptoAlertRepository,
+    private val mPrefs: Preferences,
+    private val mAlarmManager: NotificationAlarmManager
+) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>(), ITHSwipe {
 
     private var cryptoSearchList: ArrayList<CryptoSearch> = ArrayList()

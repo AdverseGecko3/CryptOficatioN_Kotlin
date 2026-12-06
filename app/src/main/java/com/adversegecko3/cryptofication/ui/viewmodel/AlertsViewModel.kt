@@ -125,7 +125,6 @@ class AlertsViewModel @Inject constructor(
                         0.0
                     )
                 )
-                toList()
             }
     }
 

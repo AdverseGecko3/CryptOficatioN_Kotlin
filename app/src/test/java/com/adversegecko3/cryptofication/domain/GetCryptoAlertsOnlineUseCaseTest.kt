@@ -1,6 +1,8 @@
 package com.adversegecko3.cryptofication.domain
 
+import android.util.Log
 import com.adversegecko3.cryptofication.data.model.Crypto
+import com.adversegecko3.cryptofication.data.model.CryptoAlert
 import com.adversegecko3.cryptofication.data.model.CryptoSparkline
 import com.adversegecko3.cryptofication.data.repos.CryptoAlertRepository
 import com.adversegecko3.cryptofication.data.repos.CryptoProvider
@@ -9,9 +11,14 @@ import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.RelaxedMockK
 import kotlinx.coroutines.runBlocking
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import org.mockito.Mockito
 
 class GetCryptoAlertsOnlineUseCaseTest {
 
@@ -29,8 +36,15 @@ class GetCryptoAlertsOnlineUseCaseTest {
     @Before
     fun onBefore() {
         MockKAnnotations.init(this)
+        mockkStatic(Log::class)
+        every { Log.d(any(), any()) } returns 0
         getCryptoAlertsOnlineUseCase =
             GetCryptoAlertsOnlineUseCase(repository, cryptoProvider, mRoom)
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic(Log::class)
     }
 
     @Test
@@ -42,7 +56,7 @@ class GetCryptoAlertsOnlineUseCaseTest {
         val response = getCryptoAlertsOnlineUseCase()
 
         //Then
-        assert(response == emptyList<Any>())
+        assertEquals(emptyList<Crypto>(), response)
     }
 
     @Test
@@ -71,14 +85,13 @@ class GetCryptoAlertsOnlineUseCaseTest {
             )
         )
         coEvery { repository.getAllCryptoAlerts() } returns list
-        val spy = Mockito.spy(GetCryptoAlertsOnlineUseCase::class.java)
+        coEvery { mRoom.getAllAlerts() } returns listOf(CryptoAlert("bitcoin", "BTC"))
 
-        //When
         val response = getCryptoAlertsOnlineUseCase()
 
-        //Then
-        Mockito.doReturn(true).`when`(spy).checkIfAlertsHasBitcoin()
-        assert(response != emptyList<Any>())
+        assertEquals(list, response)
+        verify { cryptoProvider.cryptoBitcoin = list[2] }
+        verify { cryptoProvider.cryptosAlerts = list }
     }
 
     @Test
@@ -102,13 +115,12 @@ class GetCryptoAlertsOnlineUseCaseTest {
             )
         )
         coEvery { repository.getAllCryptoAlerts() } returns list
-        val spy = Mockito.spy(GetCryptoAlertsOnlineUseCase::class.java)
+        coEvery { mRoom.getAllAlerts() } returns emptyList()
 
-        //When
         val response = getCryptoAlertsOnlineUseCase()
 
-        //Then
-        Mockito.doReturn(false).`when`(spy).checkIfAlertsHasBitcoin()
-        assert(response != emptyList<Any>())
+        assertEquals(list, response)
+        verify(exactly = 0) { cryptoProvider.cryptoBitcoin = any() }
+        verify { cryptoProvider.cryptosAlerts = list }
     }
 }

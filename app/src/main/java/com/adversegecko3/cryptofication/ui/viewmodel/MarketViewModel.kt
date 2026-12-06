@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.data.model.Crypto
 import com.adversegecko3.cryptofication.data.model.CryptoSearch
+import com.adversegecko3.cryptofication.domain.CryptoSearchResult
 import com.adversegecko3.cryptofication.domain.GetCryptoDataMarketOnlineUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoMarketOfflineUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoMarketOnlineUseCase
@@ -22,6 +23,7 @@ import com.google.android.gms.ads.LoadAdError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.IOException
@@ -38,7 +40,8 @@ class MarketViewModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ViewModel() {
     val cryptoMarketList = MutableLiveData<List<Any>>()
-    val cryptoSearchQuery = MutableSharedFlow<List<Any>>()
+    private val _cryptoSearchResult = MutableSharedFlow<CryptoSearchResult>()
+    val cryptoSearchResult = _cryptoSearchResult.asSharedFlow()
     val cryptoSearchData = MutableSharedFlow<Crypto>()
     val isLoading = MutableLiveData<Boolean>()
     val error = MutableSharedFlow<String>()
@@ -54,7 +57,8 @@ class MarketViewModel @Inject constructor(
     var query = ""
 
     var cryptoList: ArrayList<Any> = arrayListOf()
-    var cryptoListSearch: List<Any> = arrayListOf()
+    var cryptoListSearch: List<CryptoSearch> = emptyList()
+        private set
 
     fun onCreate() {
         viewModelScope.launch {
@@ -139,31 +143,26 @@ class MarketViewModel @Inject constructor(
 
     fun onSearchQuerySubmit(query: String) {
         viewModelScope.launch {
-            // Start refreshing
             isLoading.postValue(true)
-            var result: List<Any> = emptyList()
             try {
-                // Get Cryptos from the API (online)
-                result = getCryptoSearchOnlineUseCase(query)
-            } catch (e: SocketTimeoutException) {
-                e.printStackTrace()
-            }
-            // Stop refreshing
-            if (result.isNotEmpty()) {
-                // Sort cryptoList with the desired filters and post the list
-                cryptoListSearch = if (result[0] !is String) {
-                    ArrayList(result.map { it as CryptoSearch })
+                val result = getCryptoSearchOnlineUseCase(query)
+                if (result == null) {
+                    error.emit("Error while searching data!")
                 } else {
-                    ArrayList(result)
+                    cryptoListSearch = when (result) {
+                        is CryptoSearchResult.Matches -> result.coins
+                        is CryptoSearchResult.NoMatches -> emptyList()
+                    }
+                    _cryptoSearchResult.emit(result)
                 }
-                cryptoSearchQuery.emit(cryptoListSearch)
-            } else {
-                // Send error to show a toast
-                error.emit("Error while searching data!")
+            } finally {
+                isLoading.postValue(false)
             }
-            // Stop refreshing
-            isLoading.postValue(false)
         }
+    }
+
+    fun clearSearchResults() {
+        cryptoListSearch = emptyList()
     }
 
     fun fetchCryptoSearchClick(selectedCrypto: CryptoSearch) {

@@ -12,9 +12,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.adversegecko3.cryptofication.R
+import com.adversegecko3.cryptofication.data.Preferences
 import com.adversegecko3.cryptofication.data.model.Crypto
 import com.adversegecko3.cryptofication.domain.GetCryptoAlertsOnlineUseCase
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.ui.view.MainActivity
 import com.adversegecko3.cryptofication.utilities.Constants.CHANNEL_ID
 import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
@@ -32,10 +32,13 @@ class NotificationReceiver : BroadcastReceiver() {
     @Inject
     lateinit var getCryptoOnlineUseCase: GetCryptoAlertsOnlineUseCase
 
+    @Inject
+    lateinit var preferences: Preferences
+
     private val groupKey = "com.kotlin.CryptOficatioN"
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        if (mPrefs.getAlertEnabled()) {
+        if (preferences.getAlertEnabled()) {
             CoroutineScope(Dispatchers.Main).launch {
                 val cryptoAlerts = loadData()
                 showNotification(cryptoAlerts, context)
@@ -50,9 +53,9 @@ class NotificationReceiver : BroadcastReceiver() {
         }
         for ((index, crypto: Crypto) in cryptoList.withIndex()) {
             val cryptoSymbol = crypto.symbol.uppercase()
-            val cryptoPrice = crypto.current_price.customFormattedPrice(mPrefs.getCurrencySymbol())
+            val cryptoPrice = crypto.current_price.customFormattedPrice(preferences.getCurrencySymbol())
             val cryptoPriceChange =
-                crypto.price_change_24h.customFormattedPrice(mPrefs.getCurrencySymbol())
+                crypto.price_change_24h.customFormattedPrice(preferences.getCurrencySymbol())
             val cryptoPercentageChange =
                 crypto.price_change_percentage_24h.customFormattedPercentage()
             var title: String

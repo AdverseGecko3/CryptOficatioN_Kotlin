@@ -9,19 +9,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Filter
 import android.widget.Filterable
-import androidx.core.os.bundleOf
 import androidx.core.view.isNotEmpty
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.data.model.Crypto
 import com.adversegecko3.cryptofication.data.model.CryptoAlert
+import com.adversegecko3.cryptofication.data.Preferences
+import com.adversegecko3.cryptofication.data.notification.NotificationAlarmManager
 import com.adversegecko3.cryptofication.data.repos.CryptoAlertRepository
 import com.adversegecko3.cryptofication.data.repos.CryptoProvider
 import com.adversegecko3.cryptofication.databinding.AdapterCryptoBinding
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAlarmManager
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.utilities.Constants
 import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
 import com.adversegecko3.cryptofication.utilities.customFormattedPrice
@@ -40,7 +39,9 @@ import javax.inject.Inject
 
 class CryptoListAlertsAdapter @Inject constructor(
     private val cryptoProvider: CryptoProvider,
-    private val mRoom: CryptoAlertRepository
+    private val mRoom: CryptoAlertRepository,
+    private val mPrefs: Preferences,
+    private val mAlarmManager: NotificationAlarmManager
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>(),
     Filterable,
     ITHSwipe {
@@ -69,7 +70,7 @@ class CryptoListAlertsAdapter @Inject constructor(
             viewTypeCrypto -> {
                 val view = LayoutInflater.from(parent.context)
                     .inflate(R.layout.adapter_crypto, parent, false)
-                CryptoListAlertsViewHolder(view)
+                CryptoListAlertsViewHolder(view, mPrefs.getCurrencySymbol())
             }
             else -> {
                 val view = LayoutInflater.from(parent.context)
@@ -87,7 +88,7 @@ class CryptoListAlertsAdapter @Inject constructor(
                     val selectedCrypto = cryptoList[position] as Crypto
                     cryptoHolder.bind(selectedCrypto)
                     cryptoHolder.bindingCrypto.parentLayoutCrypto.setOnClickListener {
-                        val bundle = bundleOf("selectedCrypto" to selectedCrypto)
+                        val bundle = Bundle().apply { putParcelable("selectedCrypto", selectedCrypto) }
                         onCryptoListAlertsListener?.onCryptoClicked(bundle)
                     }
                 }
@@ -275,16 +276,16 @@ class CryptoListAlertsAdapter @Inject constructor(
         for (item in cryptoList) {
             if (item is Crypto) {
                 if (item.id == cryptoId) {
-                    val bundle = bundleOf("selectedCrypto" to item)
+                    val bundle = Bundle().apply { putParcelable("selectedCrypto", item) }
                     onCryptoListAlertsListener?.onCryptoClicked(bundle)
                 }
             }
         }
     }
 
-    class CryptoListAlertsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class CryptoListAlertsViewHolder(view: View, private val userCurrency: String) :
+        RecyclerView.ViewHolder(view) {
         val bindingCrypto = AdapterCryptoBinding.bind(itemView)
-        private val userCurrency = mPrefs.getCurrencySymbol()
         private val circularProgressDrawable = CircularProgressDrawable(itemView.context).apply {
             setColorSchemeColors(R.color.purple_app_accent)
             backgroundColor = R.color.text

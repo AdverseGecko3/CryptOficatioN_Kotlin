@@ -11,7 +11,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
@@ -70,7 +69,7 @@ class MainActivity : AppCompatActivity() {
                     it.contains("alerts") -> {
                         // Alerts extra, coming from Notification, going to Alerts
                         val cryptoId = it.substring(6, it.length)
-                        val cryptoBundle = bundleOf("cryptoId" to cryptoId)
+                        val cryptoBundle = Bundle().apply { putString("cryptoId", cryptoId) }
                         navGraph.setStartDestination(R.id.navigationFragmentAlerts)
                         bottomNavView.setupWithNavController(navController)
                         navController.navigate(R.id.navigationFragmentAlerts, cryptoBundle)

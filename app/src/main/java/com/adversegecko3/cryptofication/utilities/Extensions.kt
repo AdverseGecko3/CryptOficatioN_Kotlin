@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
-import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
@@ -16,6 +15,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.os.BundleCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mResources
@@ -99,32 +99,13 @@ fun TextView.negativePrice() {
 
 fun RecyclerView.doHaptic() {
     val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val vibratorManager =
-            context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-        vibratorManager.defaultVibrator
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        context.getSystemService(Vibrator::class.java)
     }
 
-    if (vibrator.hasVibrator()) {
-        when {
-            Build.VERSION.SDK_INT >= 30 -> {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            }
-            Build.VERSION.SDK_INT >= 26 -> {
-                vibrator.vibrate(
-                    VibrationEffect.createOneShot(
-                        5,
-                        VibrationEffect.DEFAULT_AMPLITUDE
-                    )
-                )
-            }
-            else -> {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(5)
-            }
-        }
+    if (vibrator?.hasVibrator() == true) {
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
 }
 
@@ -166,7 +147,5 @@ fun View.below(view: View) {
     (this.layoutParams as? RelativeLayout.LayoutParams)?.addRule(RelativeLayout.BELOW, view.id)
 }
 
-inline fun <reified T : Parcelable> Bundle.parcelable(key: String): T? = when {
-    Build.VERSION.SDK_INT >= 33 -> getParcelable(key, T::class.java)
-    else -> @Suppress("DEPRECATION") getParcelable(key) as? T
-}
+inline fun <reified T : Parcelable> Bundle.parcelable(key: String): T? =
+    BundleCompat.getParcelable(this, key, T::class.java)

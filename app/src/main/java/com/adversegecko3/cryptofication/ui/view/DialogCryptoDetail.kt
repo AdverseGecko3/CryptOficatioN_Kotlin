@@ -19,7 +19,6 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.highlight.Highlight
-import com.github.mikephil.charting.interfaces.datasets.ILineDataSet
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -35,13 +34,13 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = DialogCryptoDetailBinding.inflate(layoutInflater, container, false)
+        _binding = DialogCryptoDetailBinding.inflate(inflater, container, false)
 
-        val selectedCrypto: Crypto? = arguments?.parcelable("selectedCrypto")
+        val selectedCrypto = requireNotNull(arguments?.parcelable<Crypto>("selectedCrypto"))
 
         binding.apply {
             // Set the data to TextViews
-            tvFragmentCryptoDetailName.text = selectedCrypto!!.name
+            tvFragmentCryptoDetailName.text = selectedCrypto.name
             tvFragmentCryptoDetailSymbol.text = selectedCrypto.symbol.uppercase()
             tvFragmentCryptoDetailRank.text =
                 "#${selectedCrypto.market_cap_rank}"
@@ -65,9 +64,9 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
                 selectedCrypto.current_price.customFormattedPrice(userCurrency)
         }
 
-        val lineData = arrayListOf<Entry>()
-        for (i in selectedCrypto!!.sparkline_in_7d?.price!!.indices) {
-            lineData.add(Entry(i.toFloat(), selectedCrypto.sparkline_in_7d!!.price[i].toFloat()))
+        val prices = selectedCrypto.sparkline_in_7d?.price.orEmpty()
+        val lineData = prices.mapIndexed { index, price ->
+            Entry(index.toFloat(), price.toFloat())
         }
 
         if (lineData.isEmpty()) {
@@ -79,8 +78,7 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
             }
         } else {
             val lds = LineDataSet(lineData, "LineData").apply {
-                color =
-                    resources.getColor(R.color.purple_app_accent, null)
+                color = ContextCompat.getColor(requireContext(), R.color.purple_app_accent)
                 // Change chart line width
                 lineWidth = 2F
                 // Remove chart circles
@@ -93,7 +91,7 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
                     )
             }
 
-            val ld = LineData(arrayListOf(lds) as List<ILineDataSet>?)
+            val ld = LineData(listOf(lds))
             binding.apply {
                 bcFragmentCryptoDetailLine.apply {
                     data = ld
@@ -129,24 +127,28 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
                     }
                 }
 
-                selectedCrypto.sparkline_in_7d?.price.also {
-                    tvFragmentCryptoDetailPriceHigh7d.text =
-                        it?.maxOrNull()?.customFormattedPrice(userCurrency)
-                    tvFragmentCryptoDetailPriceLow7d.text =
-                        it?.minOrNull()?.customFormattedPrice(userCurrency)
-                }
+                tvFragmentCryptoDetailPriceHigh7d.text =
+                    prices.maxOrNull()?.customFormattedPrice(userCurrency)
+                tvFragmentCryptoDetailPriceLow7d.text =
+                    prices.minOrNull()?.customFormattedPrice(userCurrency)
             }
         }
 
         return binding.root
     }
 
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
+    }
+
     override fun onValueSelected(e: Entry?, h: Highlight?) {
-        val bottomSheetDialog = dialog as BottomSheetDialog
-        val bottomSheetBehavior = bottomSheetDialog.behavior
-        bottomSheetBehavior.isDraggable = false
-        binding.tvFragmentCryptoDetailPrice.text =
-            h!!.y.toDouble().customFormattedPrice(userCurrency)
+        val highlight = h ?: return
+        val detailBinding = _binding ?: return
+        val bottomSheetDialog = dialog as? BottomSheetDialog ?: return
+        bottomSheetDialog.behavior.isDraggable = false
+        detailBinding.tvFragmentCryptoDetailPrice.text =
+            highlight.y.toDouble().customFormattedPrice(userCurrency)
     }
 
     override fun onNothingSelected() {

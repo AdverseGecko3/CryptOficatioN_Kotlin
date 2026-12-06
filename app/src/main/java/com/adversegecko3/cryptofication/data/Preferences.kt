@@ -3,11 +3,13 @@ package com.adversegecko3.cryptofication.data
 import android.content.Context
 import androidx.core.content.edit
 import com.adversegecko3.cryptofication.R
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAlarmManager
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mResources
 import com.adversegecko3.cryptofication.utilities.Constants
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class Preferences(context: Context) {
+@Singleton
+class Preferences @Inject constructor(@ApplicationContext private val context: Context) {
 
     private val userPrefs = context.getSharedPreferences(
         context.getString(R.string.PREFERENCES), Context.MODE_PRIVATE
@@ -49,30 +51,15 @@ class Preferences(context: Context) {
         return userPrefs.getBoolean(Constants.PREF_FIRST_RUN, true)
     }
 
-    private fun getDBHasItems(): Boolean {
+    fun hasSavedAlerts(): Boolean {
         return userPrefs.getBoolean(Constants.PREF_DB_HAS_ITEMS, false)
-    }
-
-    fun getAllPreferences(): List<Any> {
-        val preferences: MutableList<Any> = ArrayList()
-
-        return preferences.apply {
-            add(userPrefs.getString(Constants.PREF_CURRENCY, "usd")!!)
-            add(userPrefs.getBoolean(Constants.PREF_SCHEME, true))
-            add(userPrefs.getString(Constants.PREF_FILTER_OPTION, "0")!!)
-            add(userPrefs.getString(Constants.PREF_FILTER_ORDER, "0")!!)
-            add(userPrefs.getString(Constants.PREF_ITEMS_PAGE, "100")!!)
-            add(userPrefs.getBoolean(Constants.PREF_SCROLL_ON_PAGE_CHANGED, true))
-            add(userPrefs.getBoolean(Constants.PREF_ALERT_ENABLED, false))
-            add(userPrefs.getString(Constants.PREF_ALERT_TIME, "00:00")!!)
-        }
     }
 
     fun getCurrencySymbol(): String {
         return when (getCurrency()) {
-            "eur" -> mResources.getString(R.string.CURRENCY_EURO)
-            "usd" -> mResources.getString(R.string.CURRENCY_DOLLAR)
-            else -> mResources.getString(R.string.CURRENCY_DOLLAR)
+            "eur" -> context.getString(R.string.CURRENCY_EURO)
+            "usd" -> context.getString(R.string.CURRENCY_DOLLAR)
+            else -> context.getString(R.string.CURRENCY_DOLLAR)
         }
     }
 
@@ -125,14 +112,11 @@ class Preferences(context: Context) {
             }
     }
 
-    fun setAlertTime(alertTime: String?) {
+    fun setAlertTime(alertTime: String) {
         userPrefs
             .edit {
                 putString(Constants.PREF_ALERT_TIME, alertTime)
             }
-        if (getDBHasItems()) {
-            mAlarmManager.launchAlarmManager(alertTime!!)
-        }
     }
 
     fun setFirstRun(firstRun: Boolean) {

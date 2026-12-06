@@ -25,14 +25,22 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
 import com.adversegecko3.cryptofication.BuildConfig
 import com.adversegecko3.cryptofication.R
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
+import com.adversegecko3.cryptofication.data.Preferences
+import com.adversegecko3.cryptofication.data.notification.NotificationAlarmManager
 import com.adversegecko3.cryptofication.utilities.Constants
 import com.adversegecko3.cryptofication.utilities.setCustomButtonStyle
 import com.adversegecko3.cryptofication.utilities.showToast
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class FragmentSettings : PreferenceFragmentCompat() {
+
+    @Inject
+    lateinit var mPrefs: Preferences
+
+    @Inject
+    lateinit var alarmManager: NotificationAlarmManager
 
     private var lpCurrency: ListPreference? = null
     private var lpFilterOption: ListPreference? = null
@@ -199,6 +207,9 @@ class FragmentSettings : PreferenceFragmentCompat() {
                         }
                         val newTime = "$newHour:$newMinute"
                         mPrefs.setAlertTime(newTime)
+                        if (mPrefs.hasSavedAlerts()) {
+                            alarmManager.launchAlarmManager(newTime)
+                        }
                         context?.showToast("Alert time set at $newTime")
                         pAlertTime!!.summary = newTime
                     }, currentAlertTime[0].toInt(), currentAlertTime[1].toInt(), true
@@ -366,15 +377,14 @@ class FragmentSettings : PreferenceFragmentCompat() {
     }
 
     private fun loadPreferences() {
-        val listPreferences = mPrefs.getAllPreferences()
-        lpCurrency!!.value = listPreferences[0].toString()
-        spScheme!!.isChecked = listPreferences[1].toString().toBoolean()
-        lpFilterOption!!.value = listPreferences[2].toString()
-        lpFilterOrder!!.value = listPreferences[3].toString()
-        lpItemsPage!!.value = listPreferences[4].toString()
-        spScrollOnPageChanged!!.isChecked = listPreferences[5].toString().toBoolean()
-        spAlert!!.isChecked = listPreferences[6].toString().toBoolean()
-        pAlertTime!!.summary = listPreferences[7].toString()
+        lpCurrency!!.value = mPrefs.getCurrency()
+        spScheme!!.isChecked = mPrefs.getScheme()
+        lpFilterOption!!.value = mPrefs.getFilterOption()
+        lpFilterOrder!!.value = mPrefs.getFilterOrder()
+        lpItemsPage!!.value = mPrefs.getItemsPerPage()
+        spScrollOnPageChanged!!.isChecked = mPrefs.getScrollOnPageChanged()
+        spAlert!!.isChecked = mPrefs.getAlertEnabled()
+        pAlertTime!!.summary = mPrefs.getAlertTime()
         pVersion!!.summary = BuildConfig.VERSION_NAME
     }
 
