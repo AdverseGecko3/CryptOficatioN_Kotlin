@@ -182,6 +182,9 @@
     <string name="SETTINGS_SCROLL_ON_PAGE_CHANGED">Scroll on page changed</string>
     <string name="SETTINGS_SCROLL_ON_PAGE_CHANGED_SUMMARY">Scroll list to top when going to next page and scroll list to bottom when going to previous page</string>
 
+    <string name="SETTINGS_NOTIFICATIONS">Notifications</string>
+    <string name="SETTINGS_NOTIFICATIONS_SUMMARY">Enable notifications</string>
+
     <string name="SETTINGS_INFO_NOTIFICATIONS">Info about notifications</string>
 
     <string name="SETTINGS_DARK_MODE">Dark Mode</string>

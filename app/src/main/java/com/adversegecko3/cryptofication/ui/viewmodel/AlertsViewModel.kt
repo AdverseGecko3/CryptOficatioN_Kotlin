@@ -13,7 +13,11 @@ import com.adversegecko3.cryptofication.domain.GetCryptoAlertsBitcoinUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoAlertsOfflineUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoAlertsOnlineUseCase
 import com.adversegecko3.cryptofication.utilities.Constants
-import com.google.android.gms.ads.*
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

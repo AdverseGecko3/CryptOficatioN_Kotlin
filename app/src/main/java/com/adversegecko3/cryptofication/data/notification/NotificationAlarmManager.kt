@@ -5,10 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Context.ALARM_SERVICE
 import android.content.Intent
-import android.os.Build
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
-import java.util.*
+import java.util.Calendar
 
 class NotificationAlarmManager(context: Context) {
     private val alarmManager: AlarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
@@ -17,7 +16,7 @@ class NotificationAlarmManager(context: Context) {
             mAppContext,
             requestCode,
             Intent(mAppContext, NotificationReceiver::class.java),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE
         )
     }
     private val requestCode = 9354

@@ -1,11 +1,14 @@
 package com.adversegecko3.cryptofication.data.notification
 
+import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.adversegecko3.cryptofication.R
@@ -32,9 +35,11 @@ class NotificationReceiver : BroadcastReceiver() {
     private val groupKey = "com.kotlin.CryptOficatioN"
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        CoroutineScope(Dispatchers.Main).launch {
-            val cryptoAlerts = loadData()
-            showNotification(cryptoAlerts, context)
+        if (mPrefs.getAlertEnabled()) {
+            CoroutineScope(Dispatchers.Main).launch {
+                val cryptoAlerts = loadData()
+                showNotification(cryptoAlerts, context)
+            }
         }
     }
 
@@ -116,7 +121,21 @@ class NotificationReceiver : BroadcastReceiver() {
 
         with(NotificationManagerCompat.from(context)) {
             for ((index, notification: Notification) in listNotifications.withIndex()) {
+                if (ActivityCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    return
+                }
                 notify(200 + (index + 1), notification)
+            }
+            if (ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
             }
             notify(200, notificationSummary)
         }

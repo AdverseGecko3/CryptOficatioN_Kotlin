@@ -3,13 +3,13 @@ package com.adversegecko3.cryptofication.adapter
 import android.graphics.Canvas
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.graphics.withSave
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
-import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mResources
 import com.adversegecko3.cryptofication.utilities.doHaptic
 import kotlin.math.roundToInt
 
@@ -58,21 +58,13 @@ class SimpleItemTouchHelperCallback(
         var rwSwipeIcon: Drawable? = null
         when (fragment) {
             "market" -> {
-                rwSwipeBackground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    ColorDrawable(mAppContext.getColor(R.color.yellow_favorite))
-                } else {
-                    @Suppress("DEPRECATION")
-                    ColorDrawable(mResources.getColor(R.color.yellow_favorite))
-                }
+                rwSwipeBackground =
+                    mAppContext.getColor(R.color.yellow_favorite).toDrawable()
                 rwSwipeIcon = ContextCompat.getDrawable(mAppContext, R.drawable.ic_star_outlined)!!
             }
             "alerts" -> {
-                rwSwipeBackground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    ColorDrawable(mAppContext.getColor(R.color.red_delete))
-                } else {
-                    @Suppress("DEPRECATION")
-                    ColorDrawable(mResources.getColor(R.color.red_delete))
-                }
+                rwSwipeBackground =
+                    mAppContext.getColor(R.color.red_delete).toDrawable()
                 rwSwipeIcon = ContextCompat.getDrawable(mAppContext, R.drawable.ic_delete)!!
             }
         }
@@ -140,21 +132,21 @@ class SimpleItemTouchHelperCallback(
             }
 
             // Finally draw the background
-            c.save()
-            rwSwipeBackground.draw(c)
+            c.withSave {
+                rwSwipeBackground.draw(this)
 
-            if (dX > 0) {
-                c.clipRect(itemView.left, itemView.top, dX.roundToInt(), itemView.bottom)
-            } else {
-                c.clipRect(
-                    itemView.right + dX.roundToInt(),
-                    itemView.top,
-                    itemView.right,
-                    itemView.bottom
-                )
+                if (dX > 0) {
+                    clipRect(itemView.left, itemView.top, dX.roundToInt(), itemView.bottom)
+                } else {
+                    clipRect(
+                        itemView.right + dX.roundToInt(),
+                        itemView.top,
+                        itemView.right,
+                        itemView.bottom
+                    )
+                }
+                rwSwipeIcon.draw(this)
             }
-            rwSwipeIcon.draw(c)
-            c.restore()
         }
 
         super.onChildDraw(

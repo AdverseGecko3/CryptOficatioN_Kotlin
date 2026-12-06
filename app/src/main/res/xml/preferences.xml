@@ -45,6 +45,11 @@
     <PreferenceCategory
         android:icon="@drawable/ic_notifications"
         android:title="@string/NOTIFICATIONS">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="prefAlertEnabled"
+            android:summary="@string/SETTINGS_NOTIFICATIONS"
+            android:title="@string/SETTINGS_NOTIFICATIONS_SUMMARY" />
         <Preference
             android:defaultValue="00:00"
             android:key="prefAlertTime"

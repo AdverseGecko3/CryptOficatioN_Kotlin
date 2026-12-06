@@ -3,11 +3,15 @@ package com.adversegecko3.cryptofication.ui.view
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import android.view.*
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -16,6 +20,7 @@ import android.widget.SearchView
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -40,7 +45,14 @@ import com.adversegecko3.cryptofication.databinding.FragmentMarketBinding
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.ui.viewmodel.MarketViewModel
-import com.adversegecko3.cryptofication.utilities.*
+import com.adversegecko3.cryptofication.utilities.Constants
+import com.adversegecko3.cryptofication.utilities.below
+import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
+import com.adversegecko3.cryptofication.utilities.customFormattedPrice
+import com.adversegecko3.cryptofication.utilities.negativePrice
+import com.adversegecko3.cryptofication.utilities.positivePrice
+import com.adversegecko3.cryptofication.utilities.setCustomButtonStyle
+import com.adversegecko3.cryptofication.utilities.showToast
 import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -112,7 +124,7 @@ class FragmentMarket :
                     try {
                         //Open the specific App Info page:
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        intent.data = Uri.parse("package:${requireContext().packageName}")
+                        intent.data = "package:${requireContext().packageName}".toUri()
                         startActivity(intent)
                     } catch (e: ActivityNotFoundException) {
                         e.printStackTrace()
