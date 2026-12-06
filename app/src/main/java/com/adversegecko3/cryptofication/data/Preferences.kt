@@ -126,10 +126,10 @@ class Preferences @Inject constructor(@ApplicationContext private val context: C
             }
     }
 
-    fun setDBHasItems(DBHasItems: Boolean) {
+    fun setDBHasItems(dbHasItems: Boolean) {
         userPrefs
             .edit {
-                putBoolean(Constants.PREF_DB_HAS_ITEMS, DBHasItems)
+                putBoolean(Constants.PREF_DB_HAS_ITEMS, dbHasItems)
             }
     }
 }

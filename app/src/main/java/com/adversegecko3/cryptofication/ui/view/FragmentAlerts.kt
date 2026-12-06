@@ -122,7 +122,7 @@ class FragmentAlerts :
         binding.srlAlertsReload.setColorSchemeResources(R.color.purple_app_accent)
 
         alertsViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Set refreshing depending isLoading boolean in ViewModel
+            // Set refreshing depending on isLoading boolean in ViewModel
             binding.srlAlertsReload.isRefreshing = isLoading
         }
 
@@ -133,9 +133,8 @@ class FragmentAlerts :
             setCryptoListAlertsToAdapter()
         }
 
-        alertsViewModel.alertsLiveData.observe(viewLifecycleOwner) { alertsList ->
-            // Set the cryptoList from API to the adapter
-            setCryptoListAlertsPortfolioToAdapter(ArrayList(alertsList))
+        alertsViewModel.portfolioLiveData.observe(viewLifecycleOwner) { portfolio ->
+            rwCryptoPortfolioAdapter.setCryptos(portfolio.alerts, portfolio.bitcoinPrice)
         }
 
         alertsViewModel.error.observe(viewLifecycleOwner) { errorMessage ->
@@ -281,6 +280,11 @@ class FragmentAlerts :
                 return true // True as we want to be able to close it
             }
         })
+    }
+
+    internal fun closeSearch(): Boolean {
+        val searchItem = itemSearch ?: return false
+        return searchItem.isActionViewExpanded && searchItem.collapseActionView()
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -479,19 +483,16 @@ class FragmentAlerts :
         alertsViewModel.updateCryptoAlert(cryptoAlert)
     }
 
-    override fun onQuantityUpdatedTotal(total: Double, bitcoinPrice: Double) {
-        binding.tvAlertsCryptoPortfolioTotalText.text = totalText(total, bitcoinPrice)
-    }
-
-    private fun totalText(total: Double, bitcoinPrice: Double): String {
-        val priceInBitcoin =
-            (total / bitcoinPrice).customFormattedPrice(mPrefs.getCurrencySymbol()).dropLast(1)
-        return "${
-            total.customFormattedPrice(
-                mPrefs.getCurrencySymbol(),
-                true
-            )
-        } - $priceInBitcoin BTC"
+    override fun onQuantityUpdatedTotal(total: Double, bitcoinPrice: Double?) {
+        val currency = mPrefs.getCurrencySymbol()
+        val fiatTotal = total.customFormattedPrice(currency, true)
+        val price = bitcoinPrice?.takeIf { it.isFinite() && it > 0.0 }
+        binding.tvAlertsCryptoPortfolioTotalText.text = if (price == null) {
+            fiatTotal
+        } else {
+            val totalInBitcoin = (total / price).customFormattedPrice(currency).dropLast(1)
+            "$fiatTotal - $totalInBitcoin BTC"
+        }
     }
 
     override fun onAlertChanged() {
@@ -513,10 +514,6 @@ class FragmentAlerts :
         } else {
             changeItemsVisibility(true)
         }
-    }
-
-    private fun setCryptoListAlertsPortfolioToAdapter(alertsList: ArrayList<CryptoAlert>) {
-        rwCryptoPortfolioAdapter.setCryptos(alertsList)
     }
 
     private fun changeItemsVisibility(isEmpty: Boolean) {

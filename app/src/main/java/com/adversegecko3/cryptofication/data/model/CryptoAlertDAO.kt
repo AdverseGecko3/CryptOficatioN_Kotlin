@@ -13,8 +13,11 @@ interface CryptoAlertDAO {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(cryptoAlert: CryptoAlert): Long
 
-    @Update
-    suspend fun update(cryptoAlert: CryptoAlert): Int
+    @Query("UPDATE alert_crypto SET quantity = :quantity WHERE id = :id")
+    suspend fun updateQuantity(id: String, quantity: Double): Int
+
+    @Query("UPDATE alert_crypto SET symbol = :symbol, current_price = :price WHERE id = :id")
+    suspend fun updateMarketData(id: String, symbol: String, price: Double): Int
 
     @Delete
     suspend fun delete(cryptoAlert: CryptoAlert): Int

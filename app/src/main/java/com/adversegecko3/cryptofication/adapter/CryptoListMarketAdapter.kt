@@ -252,11 +252,11 @@ class CryptoListMarketAdapter @Inject constructor(
                     .into(ivAdapterCryptoIcon)
                 tvAdapterCryptoSymbol.text = crypto.symbol.uppercase()
                 tvAdapterCryptoName.text = crypto.name
-                val currentPrice = crypto.current_price.customFormattedPrice(userCurrency)
+                val currentPrice = crypto.currentPrice.customFormattedPrice(userCurrency)
                 tvAdapterCryptoPrice.text = currentPrice
-                val priceChange = crypto.price_change_percentage_24h.customFormattedPercentage()
+                val priceChange = crypto.priceChangePercentage24h.customFormattedPercentage()
                 tvAdapterCryptoTextPriceChange.text = priceChange
-                if (crypto.price_change_percentage_24h >= 0) {
+                if (crypto.priceChangePercentage24h >= 0) {
                     ivAdapterCryptoIconPriceChange.positivePrice()
                     tvAdapterCryptoTextPriceChange.positivePrice()
                 } else {

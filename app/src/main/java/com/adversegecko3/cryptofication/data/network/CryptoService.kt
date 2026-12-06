@@ -76,9 +76,9 @@ class CryptoService @Inject constructor(
                 val cryptoAlertsList = mRoom.getAllAlerts()
                 val listAlert: List<Crypto> = if (cryptoAlertsList.isNotEmpty()) {
                     var ids = ""
-                    for (crypto in cryptoAlertsList) {
-                        if (crypto.symbol.uppercase() != "BTC") {
-                            ids += "${crypto.id},"
+                    for ((id, symbol) in cryptoAlertsList) {
+                        if (symbol.uppercase() != "BTC") {
+                            ids += "$id,"
                         }
                     }
                     ids += "bitcoin"

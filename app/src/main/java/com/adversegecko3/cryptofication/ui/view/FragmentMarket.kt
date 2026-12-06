@@ -177,7 +177,7 @@ class FragmentMarket :
         binding.srlMarketReload.setColorSchemeResources(R.color.purple_app_accent)
 
         marketViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Set refreshing depending isLoading boolean in ViewModel
+            // Set refreshing depending on isLoading boolean in ViewModel
             binding.srlMarketReload.isRefreshing = isLoading
         }
 
@@ -202,6 +202,7 @@ class FragmentMarket :
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.cryptoSearchData.collect { cryptoSearchData ->
+                    if (!marketViewModel.isSearchOpen) return@collect
                     val bundle = Bundle().apply { putParcelable("selectedCrypto", cryptoSearchData) }
                     try {
                         findNavController()
@@ -217,6 +218,7 @@ class FragmentMarket :
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.cryptoSearchResult.collect { result ->
+                    if (!marketViewModel.isSearchOpen) return@collect
                     when (result) {
                         is CryptoSearchResult.NoMatches -> {
                             binding.tvMarketSearchMessage.apply {
@@ -393,11 +395,17 @@ class FragmentMarket :
                 binding.apply {
                     rlMarketScreen.visibility = View.VISIBLE
                     rwMarketSearchCryptoList.visibility = View.GONE
+                    tvMarketSearchMessage.visibility = View.GONE
                     srlMarketReload.isEnabled = true
                 }
                 return true // True as we want to be able to close it
             }
         })
+    }
+
+    internal fun closeSearch(): Boolean {
+        val searchItem = itemSearch ?: return false
+        return searchItem.isActionViewExpanded && searchItem.collapseActionView()
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -563,7 +571,7 @@ class FragmentMarket :
         }
 
         val cryptoListSorted =
-            cryptoList.sortedByDescending { crypto -> crypto.price_change_percentage_24h }
+            cryptoList.sortedByDescending { crypto -> crypto.priceChangePercentage24h }
         val firstCrypto = cryptoListSorted[0]
         val secondCrypto = cryptoListSorted[1]
         val thirdCrypto = cryptoListSorted[2]
@@ -571,11 +579,11 @@ class FragmentMarket :
 
         binding.apply {
             tvVFOneLoadedCryptoSymbol.text = firstCrypto.symbol.uppercase()
-            val currentPrice = firstCrypto.current_price.customFormattedPrice(userCurrency)
+            val currentPrice = firstCrypto.currentPrice.customFormattedPrice(userCurrency)
             tvVFOneLoadedCryptoCurrentPrice.text = currentPrice
-            val priceChange = firstCrypto.price_change_percentage_24h.customFormattedPercentage()
+            val priceChange = firstCrypto.priceChangePercentage24h.customFormattedPercentage()
             tvVFOneLoadedCryptoPriceChange.text = priceChange
-            if (firstCrypto.price_change_percentage_24h >= 0) {
+            if (firstCrypto.priceChangePercentage24h >= 0) {
                 ivVFOneLoadedCryptoPriceChange.positivePrice()
                 tvVFOneLoadedCryptoCurrentPrice.positivePrice()
                 tvVFOneLoadedCryptoPriceChange.positivePrice()
@@ -592,11 +600,11 @@ class FragmentMarket :
         }
         binding.apply {
             tvVFTwoLoadedCryptoSymbol.text = secondCrypto.symbol.uppercase()
-            val currentPrice = secondCrypto.current_price.customFormattedPrice(userCurrency)
+            val currentPrice = secondCrypto.currentPrice.customFormattedPrice(userCurrency)
             tvVFTwoLoadedCryptoCurrentPrice.text = currentPrice
-            val priceChange = secondCrypto.price_change_percentage_24h.customFormattedPercentage()
+            val priceChange = secondCrypto.priceChangePercentage24h.customFormattedPercentage()
             tvVFTwoLoadedCryptoPriceChange.text = priceChange
-            if (secondCrypto.price_change_percentage_24h >= 0) {
+            if (secondCrypto.priceChangePercentage24h >= 0) {
                 ivVFTwoLoadedCryptoPriceChange.positivePrice()
                 tvVFTwoLoadedCryptoCurrentPrice.positivePrice()
                 tvVFTwoLoadedCryptoPriceChange.positivePrice()
@@ -614,11 +622,11 @@ class FragmentMarket :
 
         binding.apply {
             tvVFThreeLoadedCryptoSymbol.text = thirdCrypto.symbol.uppercase()
-            val currentPrice = thirdCrypto.current_price.customFormattedPrice(userCurrency)
+            val currentPrice = thirdCrypto.currentPrice.customFormattedPrice(userCurrency)
             tvVFThreeLoadedCryptoCurrentPrice.text = currentPrice
-            val priceChange = thirdCrypto.price_change_percentage_24h.customFormattedPercentage()
+            val priceChange = thirdCrypto.priceChangePercentage24h.customFormattedPercentage()
             tvVFThreeLoadedCryptoPriceChange.text = priceChange
-            if (thirdCrypto.price_change_percentage_24h >= 0) {
+            if (thirdCrypto.priceChangePercentage24h >= 0) {
                 ivVFThreeLoadedCryptoPriceChange.positivePrice()
                 tvVFThreeLoadedCryptoCurrentPrice.positivePrice()
                 tvVFThreeLoadedCryptoPriceChange.positivePrice()

@@ -35,7 +35,9 @@ class AlertsViewModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ViewModel() {
     val cryptoLiveData = MutableLiveData<List<Any>>()
-    val alertsLiveData = MutableLiveData<List<CryptoAlert>>()
+    data class Portfolio(val alerts: List<CryptoAlert>, val bitcoinPrice: Double?)
+
+    val portfolioLiveData = MutableLiveData<Portfolio>()
     val isLoading = MutableLiveData<Boolean>()
     val error = MutableLiveData<String>()
 
@@ -50,151 +52,67 @@ class AlertsViewModel @Inject constructor(
 
     fun onCreate() {
         viewModelScope.launch {
-            // Start refreshing
-            isLoading.postValue(true)
-
-            var cryptoListAlerts = withContext(Dispatchers.IO) { mRoom.getAllAlerts() }
-            if (cryptoListAlerts.isNotEmpty()) {
-                var result: List<Any> = emptyList()
-                var bitcoin: Crypto? = null
-                try {
-                    // Get Cryptos from the API (online)
-                    result = getCryptoOnlineUseCase()
-                    bitcoin = getBitcoinUseCase()
-                } catch (e: SocketTimeoutException) {
-                    e.printStackTrace()
+            isLoading.value = true
+            try {
+                val savedAlerts = mRoom.getAllAlerts()
+                if (savedAlerts.isEmpty()) {
+                    cryptoLiveData.value = emptyList()
+                    publishPortfolio(emptyList(), emptyList())
+                    return@launch
                 }
-                if (result.isNotEmpty()) {
-                    // Sort API and DB crypto to match IDs
-                    result = quickSortCrypto(result).map { it as Crypto }
-                    cryptoListAlerts = quickSortCrypto(cryptoListAlerts).map { it as CryptoAlert }
-                    cryptoListAlerts =
-                        updateCryptoListAlertsValues(cryptoListAlerts.toMutableList(), result)
 
-                    // Sort cryptoList with the desired filters and post the list
-                    result = sortCryptoList(result)
-                    cryptoListAlerts = sortCryptoPortfolio(result, cryptoListAlerts)
-                    cryptoLiveData.postValue(result as List<Any>)
-                    alertsLiveData.postValue(
-                        addBitcoinToLast(
-                            cryptoListAlerts.toMutableList(),
-                            bitcoin
-                        )
-                    )
-                } else {
-                    // Send error to show a toast
-                    error.postValue("Error while getting cryptos Online!")
+                val quotes = getCryptoOnlineUseCase()
+                if (quotes.isEmpty()) {
+                    error.value = "Error while getting cryptos Online!"
+                    return@launch
                 }
-            } else {
-                cryptoLiveData.postValue(emptyList())
-            }
-            // Stop refreshing
-            isLoading.postValue(false)
-        }
-    }
 
-    private suspend fun updateCryptoListAlertsValues(
-        cryptoListAlerts: MutableList<CryptoAlert>,
-        result: List<Crypto>
-    ): List<CryptoAlert> {
-        // Update DB values
-        for ((index, crypto) in result.withIndex()) {
-            val cryptoAlert = CryptoAlert(
-                crypto.id,
-                crypto.symbol,
-                crypto.current_price,
-                cryptoListAlerts[index].quantity
-            )
-            mRoom.modifyQuantityAlert(cryptoAlert)
-            cryptoListAlerts[index] = cryptoAlert
-        }
-        return cryptoListAlerts
-    }
-
-    private fun addBitcoinToLast(
-        cryptoList: MutableList<CryptoAlert>,
-        bitcoin: Crypto?
-    ): List<CryptoAlert> {
-        return cryptoList
-            .apply {
-                add(
-                    CryptoAlert(
-                        bitcoin!!.id,
-                        bitcoin.symbol,
-                        bitcoin.current_price,
-                        0.0
-                    )
-                )
+                val updatedAlerts = mRoom.refreshPrices(savedAlerts, quotes)
+                val savedIds = updatedAlerts.mapTo(hashSetOf()) { it.id }
+                val sortedQuotes = sortCryptoList(quotes.filter { it.id in savedIds })
+                cryptoLiveData.value = sortedQuotes
+                publishPortfolio(updatedAlerts, sortedQuotes)
+            } catch (e: SocketTimeoutException) {
+                Log.w("AlertsViewModel", "Alert refresh timed out", e)
+                error.value = "Error while getting cryptos Online!"
+            } finally {
+                isLoading.value = false
             }
+        }
     }
 
     fun onAlertsUpdated() {
         viewModelScope.launch {
-            // Start refreshing
-            isLoading.postValue(true)
-
-            var cryptoListAlerts: List<Any> = withContext(Dispatchers.IO) { mRoom.getAllAlerts() }
-            if (cryptoListAlerts.isNotEmpty()) {
-                // Sort API and DB crypto to match IDs
-                var result = quickSortCrypto(getCryptoOfflineUseCase()).map { it as Crypto }
-                val bitcoin = getBitcoinUseCase()
-                cryptoListAlerts = quickSortCrypto(cryptoListAlerts).map { it as CryptoAlert }
-
-                // Sort cryptoList with the desired filters and post the list
-                result = sortCryptoList(result)
-                cryptoListAlerts = sortCryptoPortfolio(result, cryptoListAlerts)
-                alertsLiveData.postValue(
-                    addBitcoinToLast(
-                        cryptoListAlerts.toMutableList(),
-                        bitcoin
-                    )
-                )
-            }
-            // Stop refreshing
-            isLoading.postValue(false)
+            val alerts = mRoom.getAllAlerts()
+            publishPortfolio(alerts, sortCryptoList(getCryptoOfflineUseCase()))
         }
     }
 
     fun onFilterChanged() {
         viewModelScope.launch {
-            // Start refreshing
-            isLoading.postValue(true)
+            isLoading.value = true
+            try {
+                val alerts = mRoom.getAllAlerts()
+                if (alerts.isEmpty()) return@launch
 
-            var cryptoListAlerts = withContext(Dispatchers.IO) { mRoom.getAllAlerts() }
-            if (cryptoListAlerts.isNotEmpty()) {
-                // Get Cryptos from the provider (online)
-                var result = getCryptoOfflineUseCase()
-                val bitcoin = getBitcoinUseCase()
-                if (result.isNotEmpty()) {
-                    // Sort cryptoList with the desired filters and post the list
-                    result = sortCryptoList(result)
-                    cryptoListAlerts = sortCryptoPortfolio(result, cryptoListAlerts)
-                    cryptoLiveData.postValue(result as List<Any>)
-                    alertsLiveData.postValue(
-                        addBitcoinToLast(
-                            cryptoListAlerts.toMutableList(),
-                            bitcoin
-                        )
-                    )
-                    // Stop refreshing
-                    isLoading.postValue(false)
+                val savedIds = alerts.mapTo(hashSetOf()) { it.id }
+                val quotes = sortCryptoList(getCryptoOfflineUseCase().filter { it.id in savedIds })
+                if (quotes.isEmpty()) {
+                    error.value = "Error while getting cryptos Offline!"
                 } else {
-                    // Send error to show a toast
-                    error.postValue("Error while getting cryptos Offline!")
-
-                    // Stop refreshing
-                    isLoading.postValue(false)
+                    cryptoLiveData.value = quotes
                 }
+                publishPortfolio(alerts, quotes)
+            } finally {
+                isLoading.value = false
             }
         }
     }
 
-    private fun quickSortCrypto(cryptoList: List<Any>): List<Any> {
-        // Reorder cryptoList
-        return when (cryptoList[0]) {
-            is Crypto -> (cryptoList.map { it as Crypto }).sortedBy { crypto -> crypto.id }
-            else -> (cryptoList.map { it as CryptoAlert }).sortedBy { crypto -> crypto.id }
-        }
+    private fun publishPortfolio(alerts: List<CryptoAlert>, sortedQuotes: List<Crypto>) {
+        val remaining = alerts.associateByTo(linkedMapOf()) { it.id }
+        val ordered = sortedQuotes.mapNotNull { remaining.remove(it.id) } + remaining.values
+        portfolioLiveData.value = Portfolio(ordered, getBitcoinUseCase()?.currentPrice)
     }
 
     private fun sortCryptoList(cryptoList: List<Crypto>): List<Crypto> {
@@ -204,10 +122,10 @@ class AlertsViewModel @Inject constructor(
                 // Ordered by change percentage
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.market_cap_rank }
+                    cryptoList.sortedBy { crypto -> crypto.marketCapRank }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.market_cap_rank }
+                    cryptoList.sortedByDescending { crypto -> crypto.marketCapRank }
                 }
             }
             1 -> {
@@ -234,42 +152,26 @@ class AlertsViewModel @Inject constructor(
                 // Ordered by price
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.current_price }
+                    cryptoList.sortedBy { crypto -> crypto.currentPrice }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.current_price }
+                    cryptoList.sortedByDescending { crypto -> crypto.currentPrice }
                 }
             }
             4 -> {
                 // Ordered by change percentage
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.price_change_percentage_24h }
+                    cryptoList.sortedBy { crypto -> crypto.priceChangePercentage24h }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.price_change_percentage_24h }
+                    cryptoList.sortedByDescending { crypto -> crypto.priceChangePercentage24h }
                 }
             }
             else -> {
                 return cryptoList
             }
         }
-    }
-
-    private fun sortCryptoPortfolio(
-        cryptoListAPI: List<Crypto>,
-        cryptoListPortfolio: List<CryptoAlert>
-    ): List<CryptoAlert> {
-        val sortedCryptoListPortfolio: ArrayList<CryptoAlert> = arrayListOf()
-        for (crypto in cryptoListAPI) {
-            for (cryptoPortfolio in cryptoListPortfolio) {
-                if (crypto.id == cryptoPortfolio.id) {
-                    sortedCryptoListPortfolio.add(cryptoPortfolio)
-                    break
-                }
-            }
-        }
-        return sortedCryptoListPortfolio
     }
 
     fun updateCryptoAlert(cryptoAlert: CryptoAlert) {

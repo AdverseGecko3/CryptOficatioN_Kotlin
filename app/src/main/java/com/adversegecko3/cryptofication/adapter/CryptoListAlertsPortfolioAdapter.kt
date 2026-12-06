@@ -17,14 +17,14 @@ import com.adversegecko3.cryptofication.utilities.showToast
 
 class CryptoListAlertsPortfolioAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var alertsList: ArrayList<CryptoAlert> = ArrayList()
-    private var totalList = mutableListOf<Double>()
+    private var alertsList: List<CryptoAlert> = emptyList()
+    private var bitcoinPrice: Double? = null
 
     private var onCryptoListAlertsPortfolioListener: OnCryptoListAlertsPortfolioListener? = null
 
     interface OnCryptoListAlertsPortfolioListener {
         fun onQuantityUpdatedCrypto(cryptoAlert: CryptoAlert)
-        fun onQuantityUpdatedTotal(total: Double, bitcoinPrice: Double)
+        fun onQuantityUpdatedTotal(total: Double, bitcoinPrice: Double?)
     }
 
     fun setOnCryptoListAlertsPortfolioListener(listener: OnCryptoListAlertsPortfolioListener?) {
@@ -40,7 +40,6 @@ class CryptoListAlertsPortfolioAdapter : RecyclerView.Adapter<RecyclerView.ViewH
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val cryptoHolder = holder as CryptoListAlertsViewHolder
         val selectedCrypto = alertsList[position]
-        updateTotal(selectedCrypto)
         cryptoHolder.bind(selectedCrypto)
         cryptoHolder.bindingCrypto.etAdapterPortfolioQuantity.setOnEditorActionListener { v, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -54,70 +53,48 @@ class CryptoListAlertsPortfolioAdapter : RecyclerView.Adapter<RecyclerView.ViewH
                 when {
                     etText.text.isEmpty() -> {
                         etText.setText("0")
-                        updateQuantity(cryptoHolder, quantity, selectedCrypto, position)
+                        updateQuantity(cryptoHolder, quantity, selectedCrypto)
                     }
                     quantity < 0 -> {
                         v.context.showToast("Quantity must be greater than 0!")
                     }
                     else -> {
                         etText.setText(quantity.formattedDouble())
-                        updateQuantity(cryptoHolder, quantity, selectedCrypto, position)
+                        updateQuantity(cryptoHolder, quantity, selectedCrypto)
                     }
                 }
                 etText.clearFocus()
             }
             false
         }
-        if (position + 1 == itemCount) {
-            onCryptoListAlertsPortfolioListener?.onQuantityUpdatedTotal(
-                getTotal(),
-                alertsList[itemCount].current_price
-            )
-        }
     }
 
-    override fun getItemCount() = (alertsList.size - 1)
+    override fun getItemCount() = alertsList.size
 
     private fun updateQuantity(
         cryptoHolder: CryptoListAlertsViewHolder,
         newQuantity: Double,
-        selectedCrypto: CryptoAlert,
-        position: Int
+        selectedCrypto: CryptoAlert
     ) {
-        val newCryptoPortfolioPrice = (newQuantity * selectedCrypto.current_price)
-        cryptoHolder.bindingCrypto.tvAdapterPortfolioPrice.text =
-            newCryptoPortfolioPrice.customFormattedPrice(cryptoHolder.userCurrency, true)
-        updateTotal(selectedCrypto, newQuantity, position)
         selectedCrypto.quantity = newQuantity
+        cryptoHolder.bindingCrypto.tvAdapterPortfolioPrice.text =
+            (newQuantity * selectedCrypto.currentPrice)
+                .customFormattedPrice(cryptoHolder.userCurrency, true)
         onCryptoListAlertsPortfolioListener?.onQuantityUpdatedCrypto(selectedCrypto)
-        onCryptoListAlertsPortfolioListener?.onQuantityUpdatedTotal(
-            getTotal(), alertsList[itemCount].current_price
-        )
+        publishTotal()
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun setCryptos(alertsList: ArrayList<CryptoAlert>) {
+    fun setCryptos(alertsList: List<CryptoAlert>, bitcoinPrice: Double?) {
         this.alertsList = alertsList
-        totalList = arrayListOf()
+        this.bitcoinPrice = bitcoinPrice
         notifyDataSetChanged()
+        publishTotal()
     }
 
-    private fun updateTotal(cryptoAlert: CryptoAlert, newQuantity: Double = 0.0, pos: Int = -1) {
-        if (pos == -1) {
-            val cryptoPortfolioPrice = (cryptoAlert.quantity * cryptoAlert.current_price)
-            totalList.add(cryptoPortfolioPrice)
-        } else {
-            val cryptoPortfolioPrice = (newQuantity * cryptoAlert.current_price)
-            totalList[pos] = cryptoPortfolioPrice
-        }
-    }
-
-    private fun getTotal(): Double {
-        var total = 0.0
-        totalList.forEach {
-            total += it
-        }
-        return total
+    private fun publishTotal() {
+        val total = alertsList.sumOf { it.quantity * it.currentPrice }
+        onCryptoListAlertsPortfolioListener?.onQuantityUpdatedTotal(total, bitcoinPrice)
     }
 
     class CryptoListAlertsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -129,7 +106,7 @@ class CryptoListAlertsPortfolioAdapter : RecyclerView.Adapter<RecyclerView.ViewH
                 tvAdapterPortfolioSymbol.text = crypto.symbol.uppercase()
                 etAdapterPortfolioQuantity.setText(crypto.quantity.formattedDouble())
                 tvAdapterPortfolioPrice.text =
-                    (crypto.quantity * crypto.current_price).customFormattedPrice(
+                    (crypto.quantity * crypto.currentPrice).customFormattedPrice(
                         userCurrency, true
                     )
 

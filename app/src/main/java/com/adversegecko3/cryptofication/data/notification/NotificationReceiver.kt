@@ -53,15 +53,15 @@ class NotificationReceiver : BroadcastReceiver() {
         }
         for ((index, crypto: Crypto) in cryptoList.withIndex()) {
             val cryptoSymbol = crypto.symbol.uppercase()
-            val cryptoPrice = crypto.current_price.customFormattedPrice(preferences.getCurrencySymbol())
+            val cryptoPrice = crypto.currentPrice.customFormattedPrice(preferences.getCurrencySymbol())
             val cryptoPriceChange =
-                crypto.price_change_24h.customFormattedPrice(preferences.getCurrencySymbol())
+                crypto.priceChange24h.customFormattedPrice(preferences.getCurrencySymbol())
             val cryptoPercentageChange =
-                crypto.price_change_percentage_24h.customFormattedPercentage()
+                crypto.priceChangePercentage24h.customFormattedPercentage()
             var title: String
             var body: String
             var shortBody: String
-            if (crypto.price_change_percentage_24h >= 0) {
+            if (crypto.priceChangePercentage24h >= 0) {
                 title = "\uD83D\uDCC8 $cryptoSymbol \uD83D\uDCC8"
                 body = context!!.getString(
                     R.string.NOTIFICATIONS_BODY_POSITIVE,

@@ -20,8 +20,8 @@ android {
         applicationId = "com.adversegecko3.cryptofication"
         minSdk = 30
         targetSdk = 37
-        versionCode = 116
-        versionName = "1.8.0"
+        versionCode = 121
+        versionName = "1.8.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

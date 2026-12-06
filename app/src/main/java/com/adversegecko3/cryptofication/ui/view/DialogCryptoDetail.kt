@@ -43,28 +43,28 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
             tvFragmentCryptoDetailName.text = selectedCrypto.name
             tvFragmentCryptoDetailSymbol.text = selectedCrypto.symbol.uppercase()
             tvFragmentCryptoDetailRank.text =
-                "#${selectedCrypto.market_cap_rank}"
+                "#${selectedCrypto.marketCapRank}"
             tvFragmentCryptoDetailPriceChangePercentage24h.text =
-                selectedCrypto.price_change_percentage_24h.customFormattedPercentage()
-            if (selectedCrypto.price_change_percentage_24h >= 0) {
+                selectedCrypto.priceChangePercentage24h.customFormattedPercentage()
+            if (selectedCrypto.priceChangePercentage24h >= 0) {
                 tvFragmentCryptoDetailPriceChangePercentage24h.positivePrice()
             } else {
                 tvFragmentCryptoDetailPriceChangePercentage24h.negativePrice()
             }
             tvFragmentCryptoDetailPriceChange24h.text = run {
-                if (selectedCrypto.price_change_24h >= 0) {
+                if (selectedCrypto.priceChange24h >= 0) {
                     tvFragmentCryptoDetailPriceChange24h.positivePrice()
-                    "+${selectedCrypto.price_change_24h.customFormattedPrice(userCurrency)}"
+                    "+${selectedCrypto.priceChange24h.customFormattedPrice(userCurrency)}"
                 } else {
                     tvFragmentCryptoDetailPriceChange24h.negativePrice()
-                    selectedCrypto.price_change_24h.customFormattedPrice(userCurrency)
+                    selectedCrypto.priceChange24h.customFormattedPrice(userCurrency)
                 }
             }
             tvFragmentCryptoDetailPrice.text =
-                selectedCrypto.current_price.customFormattedPrice(userCurrency)
+                selectedCrypto.currentPrice.customFormattedPrice(userCurrency)
         }
 
-        val prices = selectedCrypto.sparkline_in_7d?.price.orEmpty()
+        val prices = selectedCrypto.sparklineIn7d?.price.orEmpty()
         val lineData = prices.mapIndexed { index, price ->
             Entry(index.toFloat(), price.toFloat())
         }
@@ -119,7 +119,7 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
                         onTouchListener.setLastHighlighted(null)
                         highlightValue(null)
                         tvFragmentCryptoDetailPrice.text =
-                            selectedCrypto.current_price.customFormattedPrice(userCurrency)
+                            selectedCrypto.currentPrice.customFormattedPrice(userCurrency)
                         val bottomSheetDialog = dialog as BottomSheetDialog
                         val bottomSheetBehavior = bottomSheetDialog.behavior
                         bottomSheetBehavior.isDraggable = true

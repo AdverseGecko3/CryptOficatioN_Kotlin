@@ -92,7 +92,7 @@ class MarketViewModel @Inject constructor(
             // Start refreshing
             isLoading.postValue(true)
             if (loadType == 0) {
-                this@MarketViewModel.loadType = loadType
+                this@MarketViewModel.loadType = 0
                 page--
             } else {
                 this@MarketViewModel.loadType = loadType
@@ -195,10 +195,10 @@ class MarketViewModel @Inject constructor(
                 // Ordered by change percentage
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.market_cap_rank }
+                    cryptoList.sortedBy { crypto -> crypto.marketCapRank }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.market_cap_rank }
+                    cryptoList.sortedByDescending { crypto -> crypto.marketCapRank }
                 }
             }
             1 -> {
@@ -225,20 +225,20 @@ class MarketViewModel @Inject constructor(
                 // Ordered by price
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.current_price }
+                    cryptoList.sortedBy { crypto -> crypto.currentPrice }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.current_price }
+                    cryptoList.sortedByDescending { crypto -> crypto.currentPrice }
                 }
             }
             4 -> {
                 // Ordered by change percentage
                 return if (orderFilter == 0) {
                     // Order ascending
-                    cryptoList.sortedBy { crypto -> crypto.price_change_percentage_24h }
+                    cryptoList.sortedBy { crypto -> crypto.priceChangePercentage24h }
                 } else {
                     // Order descending
-                    cryptoList.sortedByDescending { crypto -> crypto.price_change_percentage_24h }
+                    cryptoList.sortedByDescending { crypto -> crypto.priceChangePercentage24h }
                 }
             }
             else -> {
@@ -327,7 +327,7 @@ class MarketViewModel @Inject constructor(
             input = BufferedReader(InputStreamReader(p.inputStream), 1024)
             line = input.readLine()
             input.close()
-        } catch (ex: IOException) {
+        } catch (_: IOException) {
             return null
         } finally {
             if (input != null) {

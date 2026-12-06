@@ -16,7 +16,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.preference.ListPreference
@@ -107,12 +106,7 @@ class FragmentSettings : PreferenceFragmentCompat() {
             Preference.OnPreferenceChangeListener { _, newValue ->
                 val nightModeChecked = newValue as Boolean
                 mPrefs.setScheme(nightModeChecked)
-                if (nightModeChecked) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-                } else {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                }
-                requireActivity().recreate()
+                (requireActivity() as MainActivity).applyTheme(nightModeChecked)
                 return@OnPreferenceChangeListener true
             }
         spAlert!!.onPreferenceChangeListener =

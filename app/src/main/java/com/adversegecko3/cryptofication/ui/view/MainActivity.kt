@@ -1,7 +1,5 @@
 package com.adversegecko3.cryptofication.ui.view
 
-import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -12,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
@@ -23,6 +22,8 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var startDestination = R.id.navigationFragmentMarket
+    private var animateThemeChange = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (CryptOficatioNApp.mPrefs.getScheme()) {
@@ -34,16 +35,17 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        // Edge to edge padding fix
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+        // The root owns the insets. Keep Material from adding the IME height to the bar.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.navBottom) { _, insets -> insets }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // This applies padding to the top (status bar) and bottom (nav bar)
-            // so your content sits between them, not behind them.
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(
+                systemBars.left, systemBars.top, systemBars.right, maxOf(systemBars.bottom, ime.bottom)
+            )
             insets
         }
+        setContentView(binding.root)
 
         // Initialize navController and bottomNav
         val bottomNavView = binding.navBottom
@@ -52,46 +54,47 @@ class MainActivity : AppCompatActivity() {
         val navController = navHostFragment.navController
 
         val navGraph = navController.navInflater.inflate(R.navigation.my_nav)
-        navController.graph = navGraph
+        val cryptoId = if (savedInstanceState == null) {
+            intent.getStringExtra("lastActivity")
+                ?.takeIf { it.startsWith("alerts") }
+                ?.removePrefix("alerts")
+                ?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        startDestination = savedInstanceState?.getInt(STATE_START_DESTINATION, navGraph.startDestinationId)
+            ?: if (cryptoId != null) R.id.navigationFragmentAlerts else navGraph.startDestinationId
+        navGraph.setStartDestination(startDestination)
+        val startArgs = cryptoId?.let { id -> Bundle().apply { putString("cryptoId", id) } }
+        navController.setGraph(navGraph, startArgs)
+        bottomNavView.setupWithNavController(navController)
+        intent.removeExtra("lastActivity")
 
-        // Add onBackPressed callback
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        if (intent.getStringExtra("lastActivity") != null) {
-            intent.getStringExtra("lastActivity")?.let {
-                when {
-                    it == "settings" -> {
-                        // Settings extra, coming from Settings, returning to Settings
-                        navGraph.setStartDestination(R.id.navigationFragmentSettings)
-                        bottomNavView.setupWithNavController(navController)
-                        navController.navigate(R.id.navigationFragmentSettings)
-                    }
-                    it.contains("alerts") -> {
-                        // Alerts extra, coming from Notification, going to Alerts
-                        val cryptoId = it.substring(6, it.length)
-                        val cryptoBundle = Bundle().apply { putString("cryptoId", cryptoId) }
-                        navGraph.setStartDestination(R.id.navigationFragmentAlerts)
-                        bottomNavView.setupWithNavController(navController)
-                        navController.navigate(R.id.navigationFragmentAlerts, cryptoBundle)
-                    }
-                    else -> {
-                        // Unknown extra
-                        navGraph.setStartDestination(R.id.navigationFragmentMarket)
-                        bottomNavView.setupWithNavController(navController)
-                    }
-                }
-                intent?.removeExtra("lastActivity")
-            }
+        if (savedInstanceState?.getBoolean(STATE_ANIMATE_THEME_CHANGE) == true) {
+            binding.root.alpha = 0f
+            binding.root.animate().alpha(1f).setDuration(180L).start()
+        }
+    }
 
-        } else {
-            // No extras
-            navGraph.setStartDestination(R.id.navigationFragmentMarket)
-            bottomNavView.setupWithNavController(navController)
+    private fun closeSearchOnBack(): Boolean {
+        val navHost = supportFragmentManager.findFragmentById(R.id.navHostFragment) as? NavHostFragment
+        return when (val screen = navHost?.childFragmentManager?.primaryNavigationFragment) {
+            is FragmentMarket -> screen.closeSearch()
+            is FragmentAlerts -> screen.closeSearch()
+            else -> false
         }
     }
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
+            if (ViewCompat.getRootWindowInsets(binding.root)?.isVisible(WindowInsetsCompat.Type.ime()) == true) {
+                WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+                return
+            }
+            if (closeSearchOnBack()) return
+
             // Create dialog to confirm the dismiss
             val builder = AlertDialog.Builder(this@MainActivity, R.style.CustomAlertDialog)
             val titleExit = TextView(this@MainActivity).apply {
@@ -136,20 +139,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun recreate() {
-        finish() // Finish the current instance
+    internal fun applyTheme(darkMode: Boolean) {
+        val mode = if (darkMode) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        if (AppCompatDelegate.getDefaultNightMode() == mode) return
 
-        // Start the new instance
-        val restartIntent = Intent(this, javaClass)
-        restartIntent.putExtra("lastActivity", "settings")
-        startActivity(restartIntent)
+        animateThemeChange = true
+        AppCompatDelegate.setDefaultNightMode(mode)
+    }
 
-        // Apply animations
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out)
-            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, android.R.anim.fade_in, android.R.anim.fade_out)
-        } else {
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_START_DESTINATION, startDestination)
+        outState.putBoolean(STATE_ANIMATE_THEME_CHANGE, animateThemeChange)
+    }
+
+    private companion object {
+        const val STATE_START_DESTINATION = "main.startDestination"
+        const val STATE_ANIMATE_THEME_CHANGE = "main.animateThemeChange"
     }
 }

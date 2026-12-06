@@ -115,7 +115,7 @@ class CryptoListAlertsAdapter @Inject constructor(
     override fun getItemCount() = cryptoList.size
 
     override fun getItemViewType(position: Int): Int =
-        if (position % Constants.ITEMS_PER_AD == 0 || position == 0) viewTypeBannerAd else viewTypeCrypto
+        if (position % Constants.ITEMS_PER_AD == 0) viewTypeBannerAd else viewTypeCrypto
 
     override fun getFilter() = filter
 
@@ -181,7 +181,7 @@ class CryptoListAlertsAdapter @Inject constructor(
                     notifyItemRemoved(position)
                     cryptoProvider.cryptosAlerts = cleanAdsCryptoList(cryptoList)
                     onCryptoListAlertsListener?.onAlertChanged()
-                    if (cryptoList.size == 0) {
+                    if (cryptoList.isEmpty()) {
                         onCryptoListAlertsListener?.onCryptoEmptied(true)
                     }
                     Snackbar.make(
@@ -304,11 +304,11 @@ class CryptoListAlertsAdapter @Inject constructor(
                     .into(ivAdapterCryptoIcon)
                 tvAdapterCryptoSymbol.text = crypto.symbol.uppercase()
                 tvAdapterCryptoName.text = crypto.name
-                val currentPrice = crypto.current_price.customFormattedPrice(userCurrency)
+                val currentPrice = crypto.currentPrice.customFormattedPrice(userCurrency)
                 tvAdapterCryptoPrice.text = currentPrice
-                val priceChange = crypto.price_change_percentage_24h.customFormattedPercentage()
+                val priceChange = crypto.priceChangePercentage24h.customFormattedPercentage()
                 tvAdapterCryptoTextPriceChange.text = priceChange
-                if (crypto.price_change_percentage_24h >= 0) {
+                if (crypto.priceChangePercentage24h >= 0) {
                     ivAdapterCryptoIconPriceChange.positivePrice()
                     tvAdapterCryptoTextPriceChange.positivePrice()
                 } else {
