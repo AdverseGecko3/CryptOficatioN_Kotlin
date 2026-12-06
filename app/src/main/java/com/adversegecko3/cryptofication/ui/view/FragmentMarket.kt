@@ -1,16 +1,26 @@
 package com.adversegecko3.cryptofication.ui.view
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
-import android.view.*
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Button
 import android.widget.SearchView
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -35,10 +45,20 @@ import com.adversegecko3.cryptofication.databinding.FragmentMarketBinding
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
 import com.adversegecko3.cryptofication.ui.viewmodel.MarketViewModel
-import com.adversegecko3.cryptofication.utilities.*
+import com.adversegecko3.cryptofication.utilities.Constants
+import com.adversegecko3.cryptofication.utilities.below
+import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
+import com.adversegecko3.cryptofication.utilities.customFormattedPrice
+import com.adversegecko3.cryptofication.utilities.negativePrice
+import com.adversegecko3.cryptofication.utilities.positivePrice
+import com.adversegecko3.cryptofication.utilities.setCustomButtonStyle
+import com.adversegecko3.cryptofication.utilities.showToast
 import com.google.android.gms.ads.AdView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -98,6 +118,22 @@ class FragmentMarket :
                 val layInflater = (activity as AppCompatActivity).layoutInflater
 
                 val dialogView = layInflater.inflate(R.layout.dialog_xiaomi_check, null)
+                val btnGoToApp =
+                    dialogView.findViewById<Button>(R.id.btnDialogXiaomiCheckGoToAppInfo)
+                btnGoToApp.setOnClickListener {
+                    try {
+                        //Open the specific App Info page:
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        intent.data = "package:${requireContext().packageName}".toUri()
+                        startActivity(intent)
+                    } catch (e: ActivityNotFoundException) {
+                        e.printStackTrace()
+
+                        //Open the generic Apps page:
+                        val intent = Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+                        startActivity(intent)
+                    }
+                }
                 builder.setView(dialogView)
                 builder.setNeutralButton(
                     getString(R.string.CLOSE)
@@ -165,14 +201,13 @@ class FragmentMarket :
             initViewFlipper(cryptoList.map { it as Crypto })
         }
 
-        lifecycleScope.launchWhenCreated {
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.cryptoSearchData.collect { cryptoSearchData ->
                     val bundle = bundleOf("selectedCrypto" to cryptoSearchData)
                     try {
                         findNavController()
                             .navigate(R.id.action_fragmentMarket_to_dialogCryptoDetail, bundle)
-                        marketViewModel.comingFromDetail = true
                     } catch (e: IllegalArgumentException) {
                         e.printStackTrace()
                         e.message?.let { message -> Log.e("onCryptoClicked", message) }
@@ -181,7 +216,7 @@ class FragmentMarket :
             }
         }
 
-        lifecycleScope.launchWhenCreated {
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.cryptoSearchQuery.collect { cryptoSearchQuery ->
                     // Set the cryptoSearchList from API to the adapter
@@ -204,7 +239,7 @@ class FragmentMarket :
             }
         }
 
-        lifecycleScope.launchWhenCreated {
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 marketViewModel.error.collect { errorMessage ->
                     // Show toast when result is empty/null on ViewModel
@@ -316,24 +351,16 @@ class FragmentMarket :
             queryHint = "Search coins"
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(query: String): Boolean {
+                    // Apply the query when the user submits a text on the filter
+                    viewSearch.clearFocus()
+                    if (query.isNotBlank()) {
+                        marketViewModel.onSearchQuerySubmit(query)
+                    }
                     return false
                 }
 
                 override fun onQueryTextChange(query: String): Boolean {
-                    // Apply the query as the user makes some change on the filter (writes something)
-
-                    if (marketViewModel.comingFromDetail) {
-                        marketViewModel.comingFromDetail = false
-                        return false
-                    }
-
-                    if (query.isNotEmpty()) {
-                        marketViewModel.onSearchQueryChange(query)
-                    } else {
-                        marketViewModel.cryptoListSearch = listOf()
-                        rwCryptoSearchAdapter.setCryptos(marketViewModel.cryptoListSearch.map { it as CryptoSearch })
-
-                    }
+                    marketViewModel.query = query
                     return false
                 }
             })
@@ -341,7 +368,7 @@ class FragmentMarket :
         itemSearch!!.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                 // Open the search
-                if (viewSearch.query.isEmpty()) {
+                if (viewSearch.query.isBlank()) {
                     viewSearch.onActionViewExpanded()
                     marketViewModel.isSearchOpen = true
                     binding.apply {
@@ -357,16 +384,18 @@ class FragmentMarket :
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 // Close the search, empty the field and clear the focus
-                binding.apply {
-                    rlMarketScreen.visibility = View.VISIBLE
-                    rwMarketSearchCryptoList.visibility = View.GONE
-                    srlMarketReload.isEnabled = true
-                }
+                marketViewModel.cryptoListSearch = listOf()
+                rwCryptoSearchAdapter.setCryptos(marketViewModel.cryptoListSearch.map { it as CryptoSearch })
                 marketViewModel.isSearchOpen = false
                 viewSearch.apply {
                     onActionViewCollapsed()
                     setQuery("", false)
                     clearFocus()
+                }
+                binding.apply {
+                    rlMarketScreen.visibility = View.VISIBLE
+                    rwMarketSearchCryptoList.visibility = View.GONE
+                    srlMarketReload.isEnabled = true
                 }
                 return true // True as we want to be able to close it
             }
@@ -453,7 +482,8 @@ class FragmentMarket :
         }
         rwCryptoAdapter.setOnCryptoListMarketListener(this)
         // Attach ItemTouchHelper (swipe items to favorite)
-        val callbackMarketCryptoList = SimpleItemTouchHelperCallback(rwCryptoAdapter, this, "market")
+        val callbackMarketCryptoList =
+            SimpleItemTouchHelperCallback(rwCryptoAdapter, this, "market")
         mItemTouchHelper = ItemTouchHelper(callbackMarketCryptoList)
         mItemTouchHelper.attachToRecyclerView(binding.rwMarketCryptoList)
 
@@ -464,7 +494,8 @@ class FragmentMarket :
         }
         rwCryptoSearchAdapter.setOnCryptoSearchListMarketListener(this)
         // Attach ItemTouchHelper (swipe items to favorite)
-        val callbackMarketSearchCryptoList = SimpleItemTouchHelperCallback(rwCryptoSearchAdapter, this, "market")
+        val callbackMarketSearchCryptoList =
+            SimpleItemTouchHelperCallback(rwCryptoSearchAdapter, this, "market")
         mItemTouchHelper = ItemTouchHelper(callbackMarketSearchCryptoList)
         mItemTouchHelper.attachToRecyclerView(binding.rwMarketSearchCryptoList)
     }
@@ -610,6 +641,18 @@ class FragmentMarket :
         for (item in marketViewModel.cryptoList) {
             if (item is AdView) {
                 item.resume()
+            }
+        }
+        if (marketViewModel.isSearchOpen) {
+            val query = marketViewModel.query
+            CoroutineScope(Dispatchers.Main).launch {
+                itemSearch!!.apply {
+                    expandActionView()
+                    (actionView as SearchView).apply {
+                        setQuery(query, false)
+                        clearFocus()
+                    }
+                }
             }
         }
         super.onResume()

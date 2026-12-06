@@ -1,6 +1,7 @@
 package com.adversegecko3.cryptofication.ui.view
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -11,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.adversegecko3.cryptofication.R
@@ -33,6 +36,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Edge to edge padding fix
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // This applies padding to the top (status bar) and bottom (nav bar)
+            // so your content sits between them, not behind them.
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
 
         // Initialize navController and bottomNav
         val bottomNavView = binding.navBottom
@@ -126,8 +138,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun recreate() {
-        //finish()
-        startActivity(Intent(this, javaClass).putExtra("lastActivity", "settings"))
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        finish() // Finish the current instance
+
+        // Start the new instance
+        val restartIntent = Intent(this, javaClass)
+        restartIntent.putExtra("lastActivity", "settings")
+        startActivity(restartIntent)
+
+        // Apply animations
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, android.R.anim.fade_in, android.R.anim.fade_out)
+        } else {
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }
     }
 }

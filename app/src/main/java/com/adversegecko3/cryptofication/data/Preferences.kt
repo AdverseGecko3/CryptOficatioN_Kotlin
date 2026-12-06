@@ -1,6 +1,7 @@
 package com.adversegecko3.cryptofication.data
 
 import android.content.Context
+import androidx.core.content.edit
 import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAlarmManager
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mResources
@@ -36,6 +37,10 @@ class Preferences(context: Context) {
         return userPrefs.getBoolean(Constants.PREF_SCROLL_ON_PAGE_CHANGED, true)
     }
 
+    fun getAlertEnabled(): Boolean {
+        return userPrefs.getBoolean(Constants.PREF_ALERT_ENABLED, false)
+    }
+
     fun getAlertTime(): String {
         return userPrefs.getString(Constants.PREF_ALERT_TIME, "00:00")!!
     }
@@ -58,6 +63,7 @@ class Preferences(context: Context) {
             add(userPrefs.getString(Constants.PREF_FILTER_ORDER, "0")!!)
             add(userPrefs.getString(Constants.PREF_ITEMS_PAGE, "100")!!)
             add(userPrefs.getBoolean(Constants.PREF_SCROLL_ON_PAGE_CHANGED, true))
+            add(userPrefs.getBoolean(Constants.PREF_ALERT_ENABLED, false))
             add(userPrefs.getString(Constants.PREF_ALERT_TIME, "00:00")!!)
         }
     }
@@ -72,67 +78,74 @@ class Preferences(context: Context) {
 
     fun setCurrency(currency: String?) {
         userPrefs
-            .edit()
-            .putString(Constants.PREF_CURRENCY, currency)
-            .apply()
+            .edit {
+                putString(Constants.PREF_CURRENCY, currency)
+            }
     }
 
     fun setScheme(scheme: Boolean) {
         userPrefs
-            .edit()
-            .putBoolean(Constants.PREF_SCHEME, scheme)
-            .apply()
+            .edit {
+                putBoolean(Constants.PREF_SCHEME, scheme)
+            }
     }
 
     fun setFilterOption(filterOption: String?) {
         userPrefs
-            .edit()
-            .putString(Constants.PREF_FILTER_OPTION, filterOption)
-            .apply()
+            .edit {
+                putString(Constants.PREF_FILTER_OPTION, filterOption)
+            }
     }
 
     fun setFilterOrder(filterOrder: String?) {
         userPrefs
-            .edit()
-            .putString(Constants.PREF_FILTER_ORDER, filterOrder)
-            .apply()
+            .edit {
+                putString(Constants.PREF_FILTER_ORDER, filterOrder)
+            }
     }
 
     fun setItemsPerPage(itemsPage: String?) {
         userPrefs
-            .edit()
-            .putString(Constants.PREF_ITEMS_PAGE, itemsPage)
-            .apply()
+            .edit {
+                putString(Constants.PREF_ITEMS_PAGE, itemsPage)
+            }
     }
 
     fun setScrollOnPageChanged(scrollOnPageChanged: Boolean) {
         userPrefs
-            .edit()
-            .putBoolean(Constants.PREF_SCROLL_ON_PAGE_CHANGED, scrollOnPageChanged)
-            .apply()
+            .edit {
+                putBoolean(Constants.PREF_SCROLL_ON_PAGE_CHANGED, scrollOnPageChanged)
+            }
+    }
+
+    fun setAlertEnabled(alertEnabled: Boolean) {
+        userPrefs
+            .edit {
+                putBoolean(Constants.PREF_ALERT_ENABLED, alertEnabled)
+            }
     }
 
     fun setAlertTime(alertTime: String?) {
         userPrefs
-            .edit()
-            .putString(Constants.PREF_ALERT_TIME, alertTime)
-            .apply()
+            .edit {
+                putString(Constants.PREF_ALERT_TIME, alertTime)
+            }
         if (getDBHasItems()) {
-            mAlarmManager.modifyAlarmManager(alertTime!!)
+            mAlarmManager.launchAlarmManager(alertTime!!)
         }
     }
 
     fun setFirstRun(firstRun: Boolean) {
         userPrefs
-            .edit()
-            .putBoolean(Constants.PREF_FIRST_RUN, firstRun)
-            .apply()
+            .edit {
+                putBoolean(Constants.PREF_FIRST_RUN, firstRun)
+            }
     }
 
     fun setDBHasItems(DBHasItems: Boolean) {
         userPrefs
-            .edit()
-            .putBoolean(Constants.PREF_DB_HAS_ITEMS, DBHasItems)
-            .apply()
+            .edit {
+                putBoolean(Constants.PREF_DB_HAS_ITEMS, DBHasItems)
+            }
     }
 }

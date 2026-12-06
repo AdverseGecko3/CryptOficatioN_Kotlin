@@ -1,8 +1,6 @@
 package com.adversegecko3.cryptofication.ui.view
 
 import android.annotation.SuppressLint
-import android.os.Build
-import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,7 +10,11 @@ import com.adversegecko3.cryptofication.R
 import com.adversegecko3.cryptofication.data.model.Crypto
 import com.adversegecko3.cryptofication.databinding.DialogCryptoDetailBinding
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
-import com.adversegecko3.cryptofication.utilities.*
+import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
+import com.adversegecko3.cryptofication.utilities.customFormattedPrice
+import com.adversegecko3.cryptofication.utilities.negativePrice
+import com.adversegecko3.cryptofication.utilities.parcelable
+import com.adversegecko3.cryptofication.utilities.positivePrice
 import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
@@ -77,12 +79,8 @@ class DialogCryptoDetail : BottomSheetDialogFragment(), OnChartValueSelectedList
             }
         } else {
             val lds = LineDataSet(lineData, "LineData").apply {
-                color = if (SDK_INT >= Build.VERSION_CODES.M) {
+                color =
                     resources.getColor(R.color.purple_app_accent, null)
-                } else {
-                    @Suppress("DEPRECATION")
-                    resources.getColor(R.color.purple_app_accent)
-                }
                 // Change chart line width
                 lineWidth = 2F
                 // Remove chart circles

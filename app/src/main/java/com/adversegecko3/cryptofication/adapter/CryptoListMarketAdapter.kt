@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.isNotEmpty
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import com.adversegecko3.cryptofication.R
@@ -20,7 +21,12 @@ import com.adversegecko3.cryptofication.databinding.AdapterLoadMoreBinding
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAlarmManager
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mAppContext
 import com.adversegecko3.cryptofication.ui.view.CryptOficatioNApp.Companion.mPrefs
-import com.adversegecko3.cryptofication.utilities.*
+import com.adversegecko3.cryptofication.utilities.Constants
+import com.adversegecko3.cryptofication.utilities.customFormattedPercentage
+import com.adversegecko3.cryptofication.utilities.customFormattedPrice
+import com.adversegecko3.cryptofication.utilities.negativePrice
+import com.adversegecko3.cryptofication.utilities.positivePrice
+import com.adversegecko3.cryptofication.utilities.showToast
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.google.android.gms.ads.AdView
@@ -93,7 +99,7 @@ class CryptoListMarketAdapter @Inject constructor(private val mRoom: CryptoAlert
                 if (cryptoList[position] is AdView) {
                     val adView = cryptoList[position] as AdView
                     val adBannerView = bannerHolder.itemView as ViewGroup
-                    if (adBannerView.childCount > 0) {
+                    if (adBannerView.isNotEmpty()) {
                         adBannerView.removeAllViews()
                     }
                     if (adView.parent != null) {
@@ -238,7 +244,7 @@ class CryptoListMarketAdapter @Inject constructor(private val mRoom: CryptoAlert
         fun bind(crypto: Crypto) {
             bindingCrypto.apply {
                 Glide.with(itemView).load(crypto.image).diskCacheStrategy(
-                    DiskCacheStrategy.AUTOMATIC
+                    DiskCacheStrategy.NONE
                 ).placeholder(circularProgressDrawable).override(0, 35)
                     .into(ivAdapterCryptoIcon)
                 tvAdapterCryptoSymbol.text = crypto.symbol.uppercase()

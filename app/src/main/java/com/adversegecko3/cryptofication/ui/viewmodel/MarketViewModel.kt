@@ -14,7 +14,11 @@ import com.adversegecko3.cryptofication.domain.GetCryptoMarketOfflineUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoMarketOnlineUseCase
 import com.adversegecko3.cryptofication.domain.GetCryptoSearchMarketOnlineUseCase
 import com.adversegecko3.cryptofication.utilities.Constants
-import com.google.android.gms.ads.*
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,8 +50,8 @@ class MarketViewModel @Inject constructor(
     var hasAlreadyData = false
     private var page = 1
     var isSearchOpen = false
-    var comingFromDetail = false
     var loadType = 1
+    var query = ""
 
     var cryptoList: ArrayList<Any> = arrayListOf()
     var cryptoListSearch: List<Any> = arrayListOf()
@@ -133,7 +137,7 @@ class MarketViewModel @Inject constructor(
         }
     }
 
-    fun onSearchQueryChange(query: String) {
+    fun onSearchQuerySubmit(query: String) {
         viewModelScope.launch {
             // Start refreshing
             isLoading.postValue(true)
@@ -301,8 +305,7 @@ class MarketViewModel @Inject constructor(
                     "FragmentMarket",
                     "The previous banner ad failed to load with error: "
                             + error
-                            + ". Attempting to"
-                            + " load the next banner ad in the items list."
+                            + ". Attempting to load the next banner ad in the items list."
                 )
                 loadBannerAd(index + Constants.ITEMS_PER_AD)
             }
